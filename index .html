@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathLab Pro — آزمایشگاه ریاضیات</title>
+
+<!-- ═══════════════ CDN Libraries ═══════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/mathjs@12.4.1/lib/browser/math.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/algebrite@1.4.0/dist/algebrite.bundle-for-browser.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+
+<style>
+/* ═══════════════ Design Tokens ═══════════════ */
+:root {
+  --primary: #4F46E5;
+  --primary-light: #6366F1;
+  --primary-dark: #3730A3;
+  --success: #10B981;
+  --danger: #EF4444;
+  --warning: #F59E0B;
+  --info: #3B82F6;
+
+  --bg-app: #F8FAFC;
+  --bg-panel: #FFFFFF;
+  --bg-canvas: #FFFFFF;
+  --bg-input: #F1F5F9;
+  --bg-hover: #E2E8F0;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.12);
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --grid-color: #E5E7EB;
+  --grid-color-major: #CBD5E1;
+  --axis-color: #64748B;
+
+  --font-fa: 'Vazirmatn', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+}
+
+[data-theme="dark"] {
+  --bg-app: #0F172A;
+  --bg-panel: #1E293B;
+  --bg-canvas: #0F172A;
+  --bg-input: #334155;
+  --bg-hover: #334155;
+
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #64748B;
+
+  --border: #334155;
+  --border-strong: #475569;
+
+  --grid-color: #1E293B;
+  --grid-color-major: #334155;
+  --axis-color: #94A3B8;
+
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.6);
+}
+
+/* ═══════════════ Reset & Base ═══════════════ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-fa);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-size: 14px;
+  transition: background var(--transition), color var(--transition);
+}
+button, input, select, textarea { font-family: inherit; font-size: inherit; }
+button { cursor: pointer; border: none; background: none; color: inherit; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ═══════════════ Layout ═══════════════ */
+.app {
+  display: grid;
+  grid-template-rows: 52px 1fr 240px;
+  grid-template-columns: 260px 1fr 280px;
+  grid-template-areas:
+    "topbar topbar topbar"
+    "left canvas right"
+    "bottom bottom bottom";
+  height: 100vh;
+  width: 100vw;
+  gap: 1px;
+  background: var(--border);
+}
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 52px 1fr auto 240px;
+    grid-template-areas:
+      "topbar"
+      "canvas"
+      "left"
+      "bottom";
+  }
+  .panel-left, .panel-right { display: none; }
+  .panel-left.mobile-open { display: flex; position: fixed; top: 52px; right: 0; bottom: 0; width: 85vw; max-width: 320px; z-index: 100; box-shadow: var(--shadow-lg); }
+}
+
+/* ═══════════════ Topbar ═══════════════ */
+.topbar {
+  grid-area: topbar;
+  background: var(--bg-panel);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  z-index: 50;
+}
+.logo {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 800; font-size: 16px;
+  color: var(--primary);
+}
+.logo-icon {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  border-radius: 8px;
+  display: grid; place-items: center;
+  color: white; font-size: 16px;
+}
+.topbar-spacer { flex: 1; }
+.topbar-btn {
+  height: 34px; padding: 0 12px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px; font-weight: 500;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.topbar-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.topbar-btn.icon-only { width: 34px; padding: 0; justify-content: center; }
+.topbar-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* ═══════════════ Panels ═══════════════ */
+.panel {
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-left { grid-area: left; }
+.panel-right { grid-area: right; }
+
+.panel-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-weight: 700; font-size: 13px;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.panel-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+/* ═══════════════ Function Cards ═══════════════ */
+.fn-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  margin-bottom: 10px;
+  transition: all var(--transition);
+  position: relative;
+}
+.fn-card:hover { border-color: var(--border-strong); }
+.fn-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.fn-color {
+  width: 14px; height: 14px; border-radius: 50%;
+  cursor: pointer; flex-shrink: 0;
+  border: 2px solid var(--bg-panel);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.fn-visibility {
+  width: 20px; height: 20px; padding: 0;
+  display: grid; place-items: center;
+  color: var(--text-muted);
+  border-radius: 4px;
+  transition: all var(--transition);
+}
+.fn-visibility:hover { color: var(--primary); background: var(--bg-hover); }
+.fn-visibility.hidden { color: var(--text-muted); opacity: 0.4; }
+.fn-visibility svg { width: 14px; height: 14px; fill: currentColor; }
+.fn-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); flex: 1; }
+.fn-delete { width: 20px; height: 20px; color: var(--text-muted); border-radius: 4px; display: grid; place-items: center; }
+.fn-delete:hover { color: var(--danger); background: rgba(239,68,68,0.1); }
+.fn-delete svg { width: 14px; height: 14px; fill: currentColor; }
+
+.fn-input-wrap { position: relative; display: flex; align-items: center; }
+.fn-input-prefix {
+  position: absolute; right: 10px;
+  color: var(--text-muted); font-size: 12px; font-weight: 600;
+  pointer-events: none;
+}
+.fn-input {
+  width: 100%; height: 36px;
+  padding: 0 10px 0 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  direction: ltr; text-align: left;
+  transition: all var(--transition);
+}
+.fn-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+.fn-input.has-prefix { padding-right: 36px; }
+.fn-error {
+  font-size: 11px; color: var(--danger); margin-top: 4px;
+  min-height: 0; display: none;
+}
+.fn-error.show { display: block; }
+
+.btn-add {
+  width: 100%; height: 40px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-weight: 600; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all var(--transition);
+  margin-top: 8px;
+}
+.btn-add:hover { border-color: var(--primary); color: var(--primary); background: rgba(79,70,229,0.05); }
+
+/* ═══════════════ Canvas ═══════════════ */
+.canvas-wrap {
+  grid-area: canvas;
+  position: relative;
+  background: var(--bg-canvas);
+  overflow: hidden;
+  touch-action: none;
+}
+#graphCanvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.canvas-overlay {
+  position: absolute; top: 12px; left: 12px;
+  display: flex; gap: 4px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+}
+.canvas-btn {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-sm);
+  display: grid; place-items: center;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.canvas-btn:hover { background: var(--bg-hover); color: var(--primary); }
+.canvas-btn svg { width: 16px; height: 16px; fill: currentColor; }
+.canvas-coords {
+  position: absolute; top: 12px; right: 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-sm);
+  direction: ltr;
+}
+
+/* ═══════════════ Bottom Panel ═══════════════ */
+.panel-bottom { grid-area: bottom; display: flex; flex-direction: column; }
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px;
+  overflow-x: auto;
+}
+.tab {
+  padding: 10px 16px;
+  color: var(--text-secondary);
+  font-weight: 600; font-size: 13px;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+.tab:hover { color: var(--text-primary); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-content { flex: 1; overflow-y: auto; padding: 12px; display: none; }
+.tab-content.active { display: block; }
+
+/* ═══════════════ Calculator ═══════════════ */
+.calc-input-row {
+  display: flex; gap: 8px; margin-bottom: 12px;
+}
+.calc-input {
+  flex: 1; height: 40px;
+  padding: 0 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  direction: ltr; text-align: left;
+}
+.calc-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+.btn-primary {
+  height: 40px; padding: 0 20px;
+  background: var(--primary); color: white;
+  border-radius: var(--radius-sm);
+  font-weight: 700; font-size: 13px;
+  transition: all var(--transition);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-primary:active { transform: scale(0.98); }
+
+.calc-result {
+  background: var(--bg-input);
+  border-radius: var(--radius);
+  padding: 14px;
+  min-height: 60px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--text-primary);
+  direction: ltr; text-align: left;
+  overflow-x: auto;
+  display: flex; align-items: center;
+}
+.calc-result .empty { color: var(--text-muted); font-family: var(--font-fa); font-style: italic; }
+
+.calc-history {
+  margin-top: 12px; max-height: 90px; overflow-y: auto;
+  font-size: 12px;
+}
+.calc-history-item {
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  cursor: pointer;
+  direction: ltr; text-align: left;
+}
+.calc-history-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+/* ═══════════════ KaTeX output ═══════════════ */
+.katex-output { font-size: 16px; padding: 4px 0; }
+
+/* ═══════════════ Toast ═══════════════ */
+#toast-container {
+  position: fixed; bottom: 260px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 1000; pointer-events: none;
+}
+.toast {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  font-size: 13px; font-weight: 500;
+  min-width: 220px;
+  animation: toastIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: auto;
+}
+.toast.success { border-right-color: var(--success); }
+.toast.error { border-right-color: var(--danger); }
+.toast.warning { border-right-color: var(--warning); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════ Modal ═══════════════ */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: none;
+  align-items: center; justify-content: center;
+  z-index: 2000;
+  backdrop-filter: blur(2px);
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  background: var(--bg-panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  width: 90%; max-width: 520px;
+  max-height: 80vh;
+  display: flex; flex-direction: column;
+  animation: modalIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-weight: 700; font-size: 15px;
+}
+.modal-close {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: grid; place-items: center;
+  color: var(--text-muted);
+}
+.modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.modal-body { padding: 20px; overflow-y: auto; font-size: 13px; line-height: 1.7; color: var(--text-secondary); }
+.modal-body h3 { color: var(--text-primary); font-size: 14px; margin: 14px 0 6px; }
+.modal-body code {
+  background: var(--bg-input); padding: 2px 6px;
+  border-radius: 4px; font-family: var(--font-mono);
+  font-size: 12px; color: var(--primary);
+  direction: ltr; display: inline-block;
+}
+
+/* ═══════════════ Command Palette ═══════════════ */
+#commandPalette {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  z-index: 3000;
+  padding-top: 100px;
+  justify-content: center;
+  align-items: flex-start;
+}
+#commandPalette.show { display: flex; }
+.cmd-box {
+  background: var(--bg-panel);
+  width: 90%; max-width: 520px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: modalIn 0.2s ease;
+}
+.cmd-input {
+  width: 100%; height: 52px;
+  padding: 0 20px;
+  background: transparent;
+  border: none; border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.cmd-input:focus { outline: none; }
+.cmd-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+.cmd-item {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.cmd-item:hover, .cmd-item.selected { background: var(--bg-hover); color: var(--text-primary); }
+.cmd-item .shortcut {
+  margin-right: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  direction: ltr;
+}
+
+/* ═══════════════ Right Panel Properties ═══════════════ */
+.prop-group { margin-bottom: 16px; }
+.prop-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; }
+.prop-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.prop-color {
+  width: 32px; height: 32px; border-radius: 6px;
+  cursor: pointer; border: 2px solid var(--bg-panel);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.prop-color.active { box-shadow: 0 0 0 2px var(--primary); }
+.derivative-box {
+  background: var(--bg-input);
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  direction: ltr; text-align: left;
+  overflow-x: auto;
+  margin-bottom: 6px;
+  min-height: 38px;
+}
+.btn-sm {
+  height: 32px; padding: 0 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 12px; font-weight: 600;
+  transition: all var(--transition);
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.btn-sm:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+.btn-sm.primary { background: var(--primary); color: white; border-color: var(--primary); }
+.btn-sm.primary:hover { background: var(--primary-dark); }
+
+/* ═══════════════ Help guide banner ═══════════════ */
+.help-banner {
+  background: linear-gradient(135deg, rgba(79,70,229,0.08), rgba(99,102,241,0.04));
+  border: 1px solid rgba(79,70,229,0.2);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.help-banner strong { color: var(--primary); }
+
+/* ═══════════════ Utility ═══════════════ */
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ TOAST ═══════════════ -->
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- ═══════════════ COMMAND PALETTE ═══════════════ -->
+<div id="commandPalette" role="dialog" aria-label="پالت فرمان">
+  <div class="cmd-box">
+    <input type="text" class="cmd-input" id="cmdInput" placeholder="یک دستور تایپ کنید..." autocomplete="off">
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ HELP MODAL ═══════════════ -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal" role="dialog" aria-labelledby="helpTitle">
+    <div class="modal-header">
+      <span id="helpTitle">📚 راهنمای سریع MathLab Pro</span>
+      <button class="modal-close" data-close="helpModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>✏️ نوشتن توابع</h3>
+      <p>در پنل چپ، در فیلد تابع بنویسید:
+        <code>sin(x)</code> · <code>x^2 - 3</code> · <code>exp(-x^2)</code> · <code>1/x</code> · <code>sqrt(x)</code>
+      </p>
+
+      <h3>⌨️ میان‌برها</h3>
+      <p>
+        <code>Ctrl+Enter</code> رسم مجدد<br>
+        <code>Ctrl+K</code> پالت فرمان<br>
+        <code>Ctrl+S</code> ذخیره<br>
+        <code>Esc</code> بستن پنجره‌ها
+      </p>
+
+      <h3>🖱️ ناوبری بوم</h3>
+      <p>
+        • <strong>اسکرول</strong> = زوم<br>
+        • <strong>درگ با موس</strong> = پن<br>
+        • <strong>دابل کلیک</strong> = بازنشانی نما
+      </p>
+
+      <h3>🧮 ماشین‌حساب</h3>
+      <p>در تب «محاسبه» عبارت بنویسید: <code>2+3*4</code> · <code>sqrt(2)</code> · <code>diff(x^2,x)</code></p>
+
+      <h3>📐 تحلیل تابع</h3>
+      <p>روی هر تابع در پنل راست، دکمه‌های مشتق و انتگرال را بزنید.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP ═══════════════ -->
+<div class="app">
+
+  <!-- ───── Topbar ───── -->
+  <header class="topbar" role="banner">
+    <div class="logo">
+      <div class="logo-icon">∑</div>
+      <span>MathLab Pro</span>
+    </div>
+    <div class="topbar-spacer"></div>
+
+    <button class="topbar-btn" id="btnSave" title="ذخیره (Ctrl+S)">
+      <svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>
+      ذخیره
+    </button>
+    <button class="topbar-btn" id="btnLoad" title="بارگذاری">
+      <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg>
+      بارگذاری
+    </button>
+    <button class="topbar-btn icon-only" id="btnTheme" title="تغییر تم" aria-label="تغییر تم">
+      <svg viewBox="0 0 24 24" id="themeIcon"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+    </button>
+    <button class="topbar-btn icon-only" id="btnHelp" title="راهنما" aria-label="راهنما">
+      <svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16A10 10 0 1 0 22 12 10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm0-14a4 4 0 0 0-4 4h2a2 2 0 0 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></svg>
+    </button>
+    <button class="topbar-btn icon-only" id="btnCmd" title="پالت فرمان (Ctrl+K)" aria-label="پالت فرمان">
+      <svg viewBox="0 0 24 24"><path d="M9.5 3A1.5 1.5 0 0 1 11 4.5v15a1.5 1.5 0 0 1-3 0v-15A1.5 1.5 0 0 1 9.5 3zm5 6A1.5 1.5 0 0 1 16 10.5v9a1.5 1.5 0 0 1-3 0v-9A1.5 1.5 0 0 1 14.5 9z"/></svg>
+    </button>
+  </header>
+
+  <!-- ───── Left Panel: Functions ───── -->
+  <aside class="panel panel-left" role="complementary" aria-label="توابع">
+    <div class="panel-header">
+      <span>📌 توابع</span>
+      <button class="btn-sm" id="btnAddFn">+ افزودن</button>
+    </div>
+    <div class="panel-body">
+      <div class="help-banner">
+        در فیلد زیر، تابع خود را با متغیر <strong>x</strong> بنویسید.<br>
+        مثال: <code style="font-family:monospace;direction:ltr;display:inline-block">sin(x)</code> ، <code style="font-family:monospace;direction:ltr;display:inline-block">x^2 - 3</code>
+      </div>
+      <div id="fnList"></div>
+      <button class="btn-add" id="btnAddFn2">+ افزودن تابع جدید</button>
+    </div>
+  </aside>
+
+  <!-- ───── Canvas ───── -->
+  <main class="canvas-wrap" id="canvasWrap">
+    <canvas id="graphCanvas" role="img" aria-label="بوم رسم توابع"></canvas>
+    <div class="canvas-overlay">
+      <button class="canvas-btn" id="btnZoomIn" title="زوم +">
+        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      </button>
+      <button class="canvas-btn" id="btnZoomOut" title="زوم −">
+        <svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
+      </button>
+      <button class="canvas-btn" id="btnReset" title="بازنشانی">
+        <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+      </button>
+      <button class="canvas-btn" id="btnSnap" title="اسنپ به گرید">
+        <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm16 2H5v14h14V5zM7 7h2v2H7V7zm4 0h2v2h-2V7zm4 0h2v2h-2V7zM7 11h2v2H7v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2zM7 15h2v2H7v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2z"/></svg>
+      </button>
+    </div>
+    <div class="canvas-coords" id="coordsDisplay">x: 0.00 · y: 0.00</div>
+  </main>
+
+  <!-- ───── Right Panel: Properties ───── -->
+  <aside class="panel panel-right" role="complementary" aria-label="خصوصیات">
+    <div class="panel-header">
+      <span>📐 تحلیل و خصوصیات</span>
+    </div>
+    <div class="panel-body">
+      <div id="analysisEmpty" style="text-align:center;padding:24px 8px;color:var(--text-muted);font-size:13px;">
+        یک تابع از پنل چپ انتخاب کنید تا تحلیل‌ها اینجا نمایش داده شوند.
+      </div>
+      <div id="analysisContent" class="hidden">
+        <div class="prop-group">
+          <span class="prop-label">تابع انتخاب‌شده</span>
+          <div class="derivative-box" id="selectedFnDisplay" style="color:var(--primary);font-weight:700;"></div>
+        </div>
+        <div class="prop-group">
+          <span class="prop-label">🔍 مشتق (نمادین)</span>
+          <div class="derivative-box" id="derivBox">—</div>
+          <div class="prop-row">
+            <button class="btn-sm primary" id="btnDeriv1">مشتق اول</button>
+            <button class="btn-sm" id="btnDeriv2">مشتق دوم</button>
+          </div>
+        </div>
+        <div class="prop-group">
+          <span class="prop-label">∫ انتگرال (نمادین)</span>
+          <div class="derivative-box" id="integralBox">—</div>
+          <button class="btn-sm primary" id="btnIntegral" style="width:100%;justify-content:center;">محاسبه انتگرال نامعین</button>
+        </div>
+        <div class="prop-group">
+          <span class="prop-label">📈 رفتار تابع</span>
+          <div style="font-size:12px;line-height:1.9;color:var(--text-secondary);" id="behaviorInfo">—</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ───── Bottom Panel ───── -->
+  <section class="panel panel-bottom" role="region" aria-label="پنل محاسبات">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="calc" role="tab">🧮 ماشین‌حساب</button>
+      <button class="tab" data-tab="history" role="tab">📜 تاریخچه</button>
+    </div>
+    <div class="tab-content active" id="tab-calc">
+      <div class="calc-input-row">
+        <input type="text" class="calc-input" id="calcInput" placeholder="عبارت را وارد کنید... مثال: 2+3*4  یا  sqrt(2)  یا  diff(x^2,x)" autocomplete="off" spellcheck="false">
+        <button class="btn-primary" id="btnCalc">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          محاسبه
+        </button>
+      </div>
+      <div class="calc-result" id="calcResult">
+        <span class="empty">نتیجه اینجا نمایش داده می‌شود...</span>
+      </div>
+      <div class="calc-history" id="calcHistory"></div>
+    </div>
+    <div class="tab-content" id="tab-history">
+      <div class="calc-history" id="fullHistory" style="max-height:none;">
+        <div style="color:var(--text-muted);text-align:center;padding:20px;font-size:13px;">تاریخچه خالی است</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   MathLab Pro — فاز ۱ (MVP)
+   هسته: مدیریت توابع، رسم canvas، محاسبات نمادین، ذخیره‌سازی
+   ═══════════════════════════════════════════════════════════════════ */
+
+// ═══════════ Utility ═══════════
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+const debounce = (fn, ms) => {
+  let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+};
+const toast = (msg, type = 'info') => {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  $('#toast-container').appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+};
+
+// ═══════════ Theme ═══════════
+const applyTheme = (theme) => {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('mathlab-theme', theme);
+  const icon = $('#themeIcon');
+  if (icon) {
+    icon.innerHTML = theme === 'dark'
+      ? '<path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M2 12h2m18 0h2M4.22 19.78l1.42-1.42m12.72-12.72 1.42-1.42"/>'
+      : '<path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>';
+  }
+  // redraw canvas with new colors
+  setTimeout(() => { draw(); }, 30);
+};
+applyTheme(localStorage.getItem('mathlab-theme') || 'light');
+
+// ═══════════ State ═══════════
+const COLORS = ['#4F46E5', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#06B6D4', '#84CC16'];
+
+const state = {
+  functions: [
+    { id: 'f1', expr: 'sin(x)', color: COLORS[0], visible: true, label: 'f₁(x)' }
+  ],
+  view: { xMin: -10, xMax: 10, yMin: -7.5, yMax: 7.5 },
+  selectedFnId: 'f1',
+  snapToGrid: true,
+  history: [],
+  nextId: 2
+};
+
+// ═══════════ Function List Rendering ═══════════
+function renderFnList() {
+  const list = $('#fnList');
+  list.innerHTML = '';
+  state.functions.forEach((fn, idx) => {
+    const card = document.createElement('div');
+    card.className = 'fn-card';
+    card.dataset.id = fn.id;
+    card.innerHTML = `
+      <div class="fn-card-header">
+        <div class="fn-color" style="background:${fn.color}" data-color-for="${fn.id}" title="تغییر رنگ"></div>
+        <span class="fn-label">${fn.label}</span>
+        <button class="fn-visibility ${fn.visible ? '' : 'hidden'}" data-visible-for="${fn.id}" title="نمایش/مخفی" aria-label="نمایش/مخفی">
+          <svg viewBox="0 0 24 24">${fn.visible
+            ? '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>'
+            : '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65a3 3 0 0 0 3 3c.22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53a5 5 0 0 1-5-5c0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16a3 3 0 0 0-3-3l-.17.01z"/>'}
+          </svg>
+        </button>
+        <button class="fn-delete" data-delete-for="${fn.id}" title="حذف" aria-label="حذف">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="fn-input-wrap">
+        <input type="text" class="fn-input has-prefix" data-input-for="${fn.id}"
+               value="${fn.expr.replace(/"/g, '&quot;')}" placeholder="مثال: sin(x)"
+               autocomplete="off" spellcheck="false">
+      </div>
+      <div class="fn-error" data-error-for="${fn.id}"></div>
+    `;
+    list.appendChild(card);
+  });
+
+  // attach listeners
+  $$('[data-input-for]').forEach(input => {
+    input.addEventListener('input', debounce((e) => {
+      const id = e.target.dataset.inputFor;
+      const fn = state.functions.find(f => f.id === id);
+      if (!fn) return;
+      fn.expr = e.target.value;
+      updateFnError(id, '');
+      draw();
+    }, 400));
+    input.addEventListener('focus', () => {
+      const id = input.dataset.inputFor;
+      state.selectedFnId = id;
+      renderAnalysis();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); draw(); }
+    });
+  });
+
+  $$('[data-delete-for]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.deleteFor;
+      if (state.functions.length === 1) { toast('حداقل یک تابع لازم است', 'warning'); return; }
+      state.functions = state.functions.filter(f => f.id !== id);
+      renderFnList(); draw();
+      if (state.selectedFnId === id) { state.selectedFnId = state.functions[0].id; renderAnalysis(); }
+    });
+  });
+
+  $$('[data-visible-for]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.visibleFor;
+      const fn = state.functions.find(f => f.id === id);
+      if (fn) { fn.visible = !fn.visible; renderFnList(); draw(); }
+    });
+  });
+
+  $$('[data-color-for]').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.colorFor;
+      const fn = state.functions.find(f => f.id === id);
+      if (!fn) return;
+      const idx = COLORS.indexOf(fn.color);
+      fn.color = COLORS[(idx + 1) % COLORS.length];
+      renderFnList(); draw();
+    });
+  });
+}
+
+function updateFnError(id, msg) {
+  const el = document.querySelector(`[data-error-for="${id}"]`);
+  if (!el) return;
+  if (msg) { el.textContent = msg; el.classList.add('show'); }
+  else { el.textContent = ''; el.classList.remove('show'); }
+}
+
+function addFunction() {
+  const id = 'f' + (state.nextId++);
+  const sub = state.functions.length;
+  state.functions.push({
+    id,
+    expr: 'x',
+    color: COLORS[sub % COLORS.length],
+    visible: true,
+    label: 'f' + subNum(sub + 1) + '(x)'
+  });
+  state.selectedFnId = id;
+  renderFnList(); draw(); renderAnalysis();
+}
+const subNum = (n) => n.toString().split('').map(d => '₀₁₂₃₄₅₆₇₈₉'[+d]).join('');
+
+$('#btnAddFn').addEventListener('click', addFunction);
+$('#btnAddFn2').addEventListener('click', addFunction);
+
+// ═══════════ Canvas Drawing ═══════════
+const canvas = $('#graphCanvas');
+const ctx = canvas.getContext('2d');
+let dpr = window.devicePixelRatio || 1;
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', debounce(resizeCanvas, 100));
+
+function worldToScreen(x, y) {
+  const w = canvas.width / dpr;
+  const h = canvas.height / dpr;
+  const v = state.view;
+  const px = ((x - v.xMin) / (v.xMax - v.xMin)) * w;
+  const py = h - ((y - v.yMin) / (v.yMax - v.yMin)) * h;
+  return { px, py };
+}
+function screenToWorld(px, py) {
+  const w = canvas.width / dpr;
+  const h = canvas.height / dpr;
+  const v = state.view;
+  const x = v.xMin + (px / w) * (v.xMax - v.xMin);
+  const y = v.yMin + ((h - py) / h) * (v.yMax - v.yMin);
+  return { x, y };
+}
+
+function niceStep(range, targetTicks = 10) {
+  const raw = range / targetTicks;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  let step;
+  if (norm < 1.5) step = 1;
+  else if (norm < 3) step = 2;
+  else if (norm < 7) step = 5;
+  else step = 10;
+  return step * mag;
+}
+
+function draw() {
+  const w = canvas.width / dpr;
+  const h = canvas.height / dpr;
+  const v = state.view;
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+  // background
+  ctx.fillStyle = isDark ? '#0F172A' : '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+
+  // grid
+  const xStep = niceStep(v.xMax - v.xMin);
+  const yStep = niceStep(v.yMax - v.yMin);
+
+  ctx.strokeStyle = isDark ? '#1E293B' : '#E5E7EB';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = Math.ceil(v.xMin / xStep) * xStep; x <= v.xMax; x += xStep) {
+    const { px } = worldToScreen(x, 0);
+    ctx.moveTo(px, 0); ctx.lineTo(px, h);
+  }
+  for (let y = Math.ceil(v.yMin / yStep) * yStep; y <= v.yMax; y += yStep) {
+    const { py } = worldToScreen(0, y);
+    ctx.moveTo(0, py); ctx.lineTo(w, py);
+  }
+  ctx.stroke();
+
+  // axes
+  ctx.strokeStyle = isDark ? '#94A3B8' : '#64748B';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  const origin = worldToScreen(0, 0);
+  if (origin.px >= 0 && origin.px <= w) { ctx.moveTo(origin.px, 0); ctx.lineTo(origin.px, h); }
+  if (origin.py >= 0 && origin.py <= h) { ctx.moveTo(0, origin.py); ctx.lineTo(w, origin.py); }
+  ctx.stroke();
+
+  // axis labels
+  ctx.fillStyle = isDark ? '#94A3B8' : '#475569';
+  ctx.font = '11px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let x = Math.ceil(v.xMin / xStep) * xStep; x <= v.xMax; x += xStep) {
+    if (Math.abs(x) < 1e-9) continue;
+    const { px, py } = worldToScreen(x, 0);
+    const labelY = py > h - 20 ? py - 16 : py + 4;
+    ctx.fillText(formatNum(x), px, labelY);
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for (let y = Math.ceil(v.yMin / yStep) * yStep; y <= v.yMax; y += yStep) {
+    if (Math.abs(y) < 1e-9) continue;
+    const { px, py } = worldToScreen(0, y);
+    const labelX = px > w - 40 ? px - 40 : px + 6;
+    ctx.fillText(formatNum(y), labelX, py);
+  }
+
+  // functions
+  state.functions.forEach(fn => {
+    if (!fn.visible) return;
+    plotFunction(fn.expr, fn.color);
+  });
+}
+
+function formatNum(n) {
+  if (Math.abs(n) < 1e-9) return '0';
+  if (Math.abs(n) >= 1e6 || (Math.abs(n) < 1e-3 && n !== 0)) return n.toExponential(1);
+  return parseFloat(n.toFixed(4)).toString();
+}
+
+function plotFunction(expr, color) {
+  let compiled;
+  try {
+    const node = math.parse(expr);
+    compiled = node.compile();
+  } catch (e) {
+    updateFnError(
+      state.functions.find(f => f.expr === expr)?.id,
+      'خطای سینتکس: ' + e.message
+    );
+    return;
+  }
+  // clear error
+  const fn = state.functions.find(f => f.expr === expr);
+  if (fn) updateFnError(fn.id, '');
+
+  const w = canvas.width / dpr;
+  const v = state.view;
+  const step = 1; // pixel step
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  let started = false;
+  let prevPy = null;
+  for (let px = 0; px <= w; px += step) {
+    const { x } = screenToWorld(px, 0);
+    let y;
+    try {
+      y = compiled.evaluate({ x });
+      if (typeof y !== 'number' || !isFinite(y)) { started = false; prevPy = null; continue; }
+    } catch { started = false; prevPy = null; continue; }
+    const { py } = worldToScreen(x, y);
+    if (py < -1000 || py > 2000) { started = false; prevPy = null; continue; }
+    // discontinuity detection
+    if (prevPy !== null && Math.abs(py - prevPy) > 1000) { started = false; }
+    if (!started) { ctx.moveTo(px, py); started = true; }
+    else ctx.lineTo(px, py);
+    prevPy = py;
+  }
+  ctx.stroke();
+}
+
+// ═══════════ Interactions ═══════════
+let isDragging = false;
+let dragStart = null;
+let viewStart = null;
+
+canvas.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  dragStart = { x: e.clientX, y: e.clientY };
+  viewStart = { ...state.view };
+  canvas.style.cursor = 'grabbing';
+});
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const { x, y } = screenToWorld(px, py);
+  $('#coordsDisplay').textContent = `x: ${x.toFixed(2)} · y: ${y.toFixed(2)}`;
+  if (isDragging) {
+    const w = canvas.width / dpr;
+    const h = canvas.height / dpr;
+    const dx = (e.clientX - dragStart.x) / w * (viewStart.xMax - viewStart.xMin);
+    const dy = (e.clientY - dragStart.y) / h * (viewStart.yMax - viewStart.yMin);
+    state.view.xMin = viewStart.xMin - dx;
+    state.view.xMax = viewStart.xMax - dx;
+    state.view.yMin = viewStart.yMin + dy;
+    state.view.yMax = viewStart.yMax + dy;
+    draw();
+  }
+});
+canvas.addEventListener('mouseup', () => { isDragging = false; canvas.style.cursor = 'crosshair'; });
+canvas.addEventListener('mouseleave', () => { isDragging = false; canvas.style.cursor = 'crosshair'; });
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const world = screenToWorld(mx, my);
+  const factor = e.deltaY > 0 ? 1.15 : 0.87;
+  state.view.xMin = world.x + (state.view.xMin - world.x) * factor;
+  state.view.xMax = world.x + (state.view.xMax - world.x) * factor;
+  state.view.yMin = world.y + (state.view.yMin - world.y) * factor;
+  state.view.yMax = world.y + (state.view.yMax - world.y) * factor;
+  draw();
+}, { passive: false });
+
+canvas.addEventListener('dblclick', () => {
+  state.view = { xMin: -10, xMax: 10, yMin: -7.5, yMax: 7.5 };
+  draw();
+});
+
+// touch support
+let touchState = null;
+canvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    touchState = { type: 'pan', startX: e.touches[0].clientX, startY: e.touches[0].clientY, viewStart: { ...state.view } };
+  } else if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    touchState = { type: 'pinch', dist: Math.hypot(dx, dy), viewStart: { ...state.view } };
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', (e) => {
+  if (!touchState) return;
+  if (touchState.type === 'pan' && e.touches.length === 1) {
+    e.preventDefault();
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    const dx = (e.touches[0].clientX - touchState.startX) / w * (touchState.viewStart.xMax - touchState.viewStart.xMin);
+    const dy = (e.touches[0].clientY - touchState.startY) / h * (touchState.viewStart.yMax - touchState.viewStart.yMin);
+    state.view.xMin = touchState.viewStart.xMin - dx;
+    state.view.xMax = touchState.viewStart.xMax - dx;
+    state.view.yMin = touchState.viewStart.yMin + dy;
+    state.view.yMax = touchState.viewStart.yMax + dy;
+    draw();
+  } else if (touchState.type === 'pinch' && e.touches.length === 2) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    const factor = touchState.dist / dist;
+    const cx = (state.view.xMin + state.view.xMax) / 2;
+    const cy = (state.view.yMin + state.view.yMax) / 2;
+    state.view.xMin = cx + (state.view.xMin - cx) * factor;
+    state.view.xMax = cx + (state.view.xMax - cx) * factor;
+    state.view.yMin = cy + (state.view.yMin - cy) * factor;
+    state.view.yMax = cy + (state.view.yMax - cy) * factor;
+    draw();
+  }
+}, { passive: false });
+canvas.addEventListener('touchend', () => { touchState = null; });
+
+// canvas buttons
+$('#btnZoomIn').addEventListener('click', () => {
+  const cx = (state.view.xMin + state.view.xMax) / 2;
+  const cy = (state.view.yMin + state.view.yMax) / 2;
+  const fx = 0.8, fy = 0.8;
+  state.view.xMin = cx + (state.view.xMin - cx) * fx;
+  state.view.xMax = cx + (state.view.xMax - cx) * fx;
+  state.view.yMin = cy + (state.view.yMin - cy) * fy;
+  state.view.yMax = cy + (state.view.yMax - cy) * fy;
+  draw();
+});
+$('#btnZoomOut').addEventListener('click', () => {
+  const cx = (state.view.xMin + state.view.xMax) / 2;
+  const cy = (state.view.yMin + state.view.yMax) / 2;
+  const fx = 1.25, fy = 1.25;
+  state.view.xMin = cx + (state.view.xMin - cx) * fx;
+  state.view.xMax = cx + (state.view.xMax - cx) * fx;
+  state.view.yMin = cy + (state.view.yMin - cy) * fy;
+  state.view.yMax = cy + (state.view.yMax - cy) * fy;
+  draw();
+});
+$('#btnReset').addEventListener('click', () => {
+  state.view = { xMin: -10, xMax: 10, yMin: -7.5, yMax: 7.5 };
+  draw();
+});
+$('#btnSnap').addEventListener('click', () => {
+  state.snapToGrid = !state.snapToGrid;
+  toast(state.snapToGrid ? 'اسنپ به گرید فعال شد' : 'اسنپ به گرید غیرفعال شد', 'info');
+});
+
+// ═══════════ Symbolic Math ═══════════
+function computeDerivative(order = 1) {
+  const fn = state.functions.find(f => f.id === state.selectedFnId);
+  if (!fn) { toast('تابعی انتخاب نشده', 'warning'); return; }
+  try {
+    let expr = fn.expr;
+    let result = expr;
+    for (let i = 0; i < order; i++) {
+      result = math.derivative(result, 'x').toString();
+    }
+    const simplified = math.simplify(result).toString();
+    $('#derivBox').textContent = simplified;
+    renderKatex('#derivBox', `\\frac{d^{${order}}}{dx^{${order}}}\\left[${exprToLatex(expr)}\\right] = ${exprToLatex(simplified)}`);
+  } catch (e) {
+    $('#derivBox').textContent = 'خطا: ' + e.message;
+    toast('خطا در محاسبه مشتق', 'error');
+  }
+}
+
+function computeIntegral() {
+  const fn = state.functions.find(f => f.id === state.selectedFnId);
+  if (!fn) { toast('تابعی انتخاب نشده', 'warning'); return; }
+  try {
+    const result = Algebrite.integral(fn.expr).toString();
+    $('#integralBox').textContent = result;
+    renderKatex('#integralBox', `\\int ${exprToLatex(fn.expr)} \\, dx = ${exprToLatex(result)} + C`);
+  } catch (e) {
+    $('#integralBox').textContent = 'خطا: ' + e.message;
+    toast('خطا در محاسبه انتگرال', 'error');
+  }
+}
+
+function exprToLatex(expr) {
+  try {
+    return math.parse(expr).toTex();
+  } catch {
+    return expr;
+  }
+}
+
+function renderKatex(selector, latex) {
+  const el = $(selector);
+  if (!el || !window.katex) return;
+  try {
+    katex.render(latex, el, { throwOnError: false, displayMode: false });
+  } catch { el.textContent = latex; }
+}
+
+$('#btnDeriv1').addEventListener('click', () => computeDerivative(1));
+$('#btnDeriv2').addEventListener('click', () => computeDerivative(2));
+$('#btnIntegral').addEventListener('click', computeIntegral);
+
+// ═══════════ Analysis Panel ═══════════
+function renderAnalysis() {
+  const fn = state.functions.find(f => f.id === state.selectedFnId);
+  if (!fn) {
+    $('#analysisEmpty').classList.remove('hidden');
+    $('#analysisContent').classList.add('hidden');
+    return;
+  }
+  $('#analysisEmpty').classList.add('hidden');
+  $('#analysisContent').classList.remove('hidden');
+  $('#selectedFnDisplay').textContent = fn.label + ' = ' + fn.expr;
+  $('#derivBox').textContent = '—';
+  $('#integralBox').textContent = '—';
+
+  // behavior info
+  try {
+    const node = math.parse(fn.expr);
+    const compiled = node.compile();
+    const info = [];
+    // evaluate at few points
+    const points = [-2, -1, 0, 1, 2];
+    points.forEach(x => {
+      try {
+        const y = compiled.evaluate({ x });
+        if (typeof y === 'number' && isFinite(y)) {
+          info.push(`f(${x}) = ${formatNum(y)}`);
+        }
+      } catch {}
+    });
+    // symmetry test
+    try {
+      const fNeg = compiled.evaluate({ x: -1.234 });
+      const fPos = compiled.evaluate({ x: 1.234 });
+      if (Math.abs(fNeg - fPos) < 1e-6) info.push('🔁 تابع زوج است');
+      else if (Math.abs(fNeg + fPos) < 1e-6) info.push('🔁 تابع فرد است');
+    } catch {}
+    $('#behaviorInfo').innerHTML = info.map(s => `• ${s}`).join('<br>');
+  } catch (e) {
+    $('#behaviorInfo').textContent = '—';
+  }
+}
+
+// ═══════════ Calculator ═══════════
+const calcHistory = [];
+
+function calculate() {
+  const input = $('#calcInput').value.trim();
+  if (!input) return;
+  const resultEl = $('#calcResult');
+  try {
+    let result;
+    // special handling
+    if (input.startsWith('diff(')) {
+      // diff(expr, var)
+      const m = input.match(/^diff\((.+),\s*(\w+)\)$/);
+      if (m) result = math.derivative(m[1], m[2]).toString();
+      else throw new Error('سینتکس diff اشتباه است');
+    } else if (input.startsWith('integrate(') || input.startsWith('integral(')) {
+      const m = input.match(/^integr(?:ate|al)\((.+),\s*(\w+)\)$/);
+      if (m) result = Algebrite.integral(m[1]).toString() + ' + C';
+      else throw new Error('سینتکس integrate اشتباه است');
+    } else if (input.startsWith('simplify(')) {
+      const m = input.match(/^simplify\((.+)\)$/);
+      if (m) result = math.simplify(m[1]).toString();
+      else throw new Error('سینتکس simplify اشتباه است');
+    } else if (input.startsWith('solve(')) {
+      const m = input.match(/^solve\((.+),\s*(\w+)\)$/);
+      if (m) {
+        const solutions = Algebrite.run(`roots(${m[1]}, ${m[2]})`).toString();
+        result = solutions;
+      } else throw new Error('سینتکس solve اشتباه است');
+    } else {
+      const r = math.evaluate(input);
+      if (typeof r === 'number') result = formatNum(r);
+      else if (r && r.toString) result = r.toString();
+      else result = String(r);
+    }
+    resultEl.innerHTML = '';
+    resultEl.textContent = String(result);
+    calcHistory.unshift({ input, result: String(result) });
+    if (calcHistory.length > 30) calcHistory.pop();
+    renderCalcHistory();
+  } catch (e) {
+    resultEl.innerHTML = `<span style="color:var(--danger)">خطا: ${e.message}</span>`;
+    toast('خطا در محاسبه', 'error');
+  }
+}
+
+function renderCalcHistory() {
+  const el = $('#calcHistory');
+  const fullEl = $('#fullHistory');
+  if (calcHistory.length === 0) {
+    el.innerHTML = '';
+    fullEl.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:20px;font-size:13px;">تاریخچه خالی است</div>';
+    return;
+  }
+  el.innerHTML = calcHistory.slice(0, 3).map(h =>
+    `<div class="calc-history-item" data-history="${encodeURIComponent(h.input)}">${h.input} = ${h.result}</div>`
+  ).join('');
+  fullEl.innerHTML = calcHistory.map(h =>
+    `<div class="calc-history-item" data-history="${encodeURIComponent(h.input)}">${h.input} = ${h.result}</div>`
+  ).join('');
+  $$('[data-history]').forEach(el => {
+    el.addEventListener('click', () => {
+      $('#calcInput').value = decodeURIComponent(el.dataset.history);
+      $('#calcInput').focus();
+    });
+  });
+}
+
+$('#btnCalc').addEventListener('click', calculate);
+$('#calcInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); calculate(); }
+});
+
+// ═══════════ Tabs ═══════════
+$$('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.tab').forEach(t => t.classList.remove('active'));
+    $$('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    $('#tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ═══════════ Theme Toggle ═══════════
+$('#btnTheme').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+  toast(cur === 'dark' ? 'حالت روشن فعال شد' : 'حالت تاریک فعال شد', 'info');
+});
+
+// ═══════════ Help Modal ═══════════
+$('#btnHelp').addEventListener('click', () => $('#helpModal').classList.add('show'));
+$$('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => $('#' + btn.dataset.close).classList.remove('show'));
+});
+$('#helpModal').addEventListener('click', (e) => {
+  if (e.target.id === 'helpModal') e.target.classList.remove('show');
+});
+
+// ═══════════ Save / Load ═══════════
+function saveState() {
+  try {
+    const payload = {
+      version: 1,
+      timestamp: Date.now(),
+      functions: state.functions,
+      view: state.view,
+      nextId: state.nextId
+    };
+    localStorage.setItem('mathlab-state', JSON.stringify(payload));
+    toast('پروژه با موفقیت ذخیره شد ✓', 'success');
+  } catch (e) {
+    toast('خطا در ذخیره‌سازی', 'error');
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('mathlab-state');
+    if (!raw) { toast('پروژه‌ای برای بارگذاری یافت نشد', 'warning'); return; }
+    const payload = JSON.parse(raw);
+    if (payload.functions && Array.isArray(payload.functions)) {
+      state.functions = payload.functions;
+      state.view = payload.view || state.view;
+      state.nextId = payload.nextId || (state.functions.length + 1);
+      state.selectedFnId = state.functions[0]?.id;
+      renderFnList(); draw(); renderAnalysis();
+      toast('پروژه با موفقیت بارگذاری شد ✓', 'success');
+    }
+  } catch (e) {
+    toast('خطا در بارگذاری', 'error');
+  }
+}
+
+$('#btnSave').addEventListener('click', saveState);
+$('#btnLoad').addEventListener('click', loadState);
+
+// ═══════════ Command Palette ═══════════
+const COMMANDS = [
+  { name: 'افزودن تابع جدید', shortcut: '', action: addFunction },
+  { name: 'ذخیره پروژه', shortcut: 'Ctrl+S', action: saveState },
+  { name: 'بارگذاری پروژه', shortcut: '', action: loadState },
+  { name: 'تغییر تم', shortcut: '', action: () => $('#btnTheme').click() },
+  { name: 'بازنشانی نما', shortcut: '', action: () => { state.view = { xMin: -10, xMax: 10, yMin: -7.5, yMax: 7.5 }; draw(); } },
+  { name: 'زوم +', shortcut: '', action: () => $('#btnZoomIn').click() },
+  { name: 'زوم −', shortcut: '', action: () => $('#btnZoomOut').click() },
+  { name: 'راهنما', shortcut: '', action: () => $('#helpModal').classList.add('show') },
+  { name: 'محاسبه عبارت', shortcut: 'Ctrl+Enter', action: calculate }
+];
+
+let cmdSelected = 0;
+function openCmdPalette() {
+  $('#commandPalette').classList.add('show');
+  $('#cmdInput').value = '';
+  cmdSelected = 0;
+  renderCmdList('');
+  setTimeout(() => $('#cmdInput').focus(), 50);
+}
+function closeCmdPalette() {
+  $('#commandPalette').classList.remove('show');
+}
+function renderCmdList(query) {
+  const list = COMMANDS.filter(c => c.name.includes(query) || query === '');
+  const el = $('#cmdList');
+  if (list.length === 0) {
+    el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted)">موردی یافت نشد</div>';
+    return;
+  }
+  if (cmdSelected >= list.length) cmdSelected = 0;
+  el.innerHTML = list.map((c, i) =>
+    `<div class="cmd-item ${i === cmdSelected ? 'selected' : ''}" data-cmd-idx="${i}">
+      <span>${c.name}</span>
+      ${c.shortcut ? `<span class="shortcut">${c.shortcut}</span>` : ''}
+    </div>`
+  ).join('');
+  $$('[data-cmd-idx]').forEach(item => {
+    item.addEventListener('click', () => {
+      const idx = +item.dataset.cmdIdx;
+      list[idx].action();
+      closeCmdPalette();
+    });
+  });
+}
+$('#cmdInput').addEventListener('input', (e) => {
+  cmdSelected = 0;
+  renderCmdList(e.target.value);
+});
+$('#cmdInput').addEventListener('keydown', (e) => {
+  const list = COMMANDS.filter(c => c.name.includes(e.target.value) || e.target.value === '');
+  if (e.key === 'ArrowDown') { e.preventDefault(); cmdSelected = (cmdSelected + 1) % list.length; renderCmdList(e.target.value); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSelected = (cmdSelected - 1 + list.length) % list.length; renderCmdList(e.target.value); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (list[cmdSelected]) { list[cmdSelected].action(); closeCmdPalette(); } }
+  else if (e.key === 'Escape') { closeCmdPalette(); }
+});
+$('#btnCmd').addEventListener('click', openCmdPalette);
+$('#commandPalette').addEventListener('click', (e) => {
+  if (e.target.id === 'commandPalette') closeCmdPalette();
+});
+
+// ═══════════ Keyboard Shortcuts ═══════════
+document.addEventListener('keydown', (e) => {
+  // Ctrl/Cmd + K
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    openCmdPalette();
+    return;
+  }
+  // Ctrl/Cmd + S
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveState();
+    return;
+  }
+  // Ctrl/Cmd + Enter
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    draw();
+    toast('نمودار مجدداً رسم شد', 'success');
+    return;
+  }
+  // Escape
+  if (e.key === 'Escape') {
+    closeCmdPalette();
+    $$('.modal-backdrop').forEach(m => m.classList.remove('show'));
+    return;
+  }
+});
+
+// ═══════════ Init ═══════════
+function init() {
+  renderFnList();
+  resizeCanvas();
+  renderAnalysis();
+  renderCalcHistory();
+
+  // First-visit onboarding
+  if (!localStorage.getItem('mathlab-visited')) {
+    setTimeout(() => {
+      toast('به MathLab Pro خوش آمدید! برای راهنما روی ؟ کلیک کنید', 'info');
+      localStorage.setItem('mathlab-visited', '1');
+    }, 800);
+  }
+
+  // Auto-save every 30s
+  setInterval(() => {
+    try {
+      const payload = { version: 1, timestamp: Date.now(), functions: state.functions, view: state.view, nextId: state.nextId };
+      localStorage.setItem('mathlab-autosave', JSON.stringify(payload));
+    } catch {}
+  }, 30000);
+}
+
+init();
+
+// Try to restore autosave
+try {
+  const autosave = localStorage.getItem('mathlab-autosave');
+  if (autosave) {
+    const p = JSON.parse(autosave);
+    if (p.functions && p.timestamp && Date.now() - p.timestamp < 86400000) {
+      // Only offer if user has saved before
+      const saved = localStorage.getItem('mathlab-state');
+      if (!saved) {
+        state.functions = p.functions;
+        state.view = p.view || state.view;
+        state.nextId = p.nextId || 2;
+        state.selectedFnId = state.functions[0]?.id;
+        renderFnList(); draw(); renderAnalysis();
+      }
+    }
+  }
+} catch {}
+</script>
+</body>
+</html>
